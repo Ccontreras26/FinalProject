@@ -1,10 +1,4 @@
 #if it has a "#" that means I ran it in the server, if you want to run something similar you can use collab just note it might take longer! 
-<p align="center">
-  <img src="assets/windows-user.gif" width="88" height="31" alt="Windows User">
-  <img src="assets/another-button.gif" width="88" height="31" alt="Another Badge">
-  <img src="assets/third-button.gif" width="88" height="31" alt="Third Badge">
-</p>
-
 
 #new programs!
 !apt install bwa
