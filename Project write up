@@ -1,0 +1,28 @@
+Project 3 · Human Variant Calling
+In this project we were assigned to conduct human variant calling in one individual starting with paired-end reads and eventually quality filter through the components of the FASTQ downloads. We had 4 deliverables to hit:
+A DataFrame with all identified variants.
+A second DataFrame with the top 20% highest-quality variants. 
+A third DataFrame with the variants on chromosomes 1 through 9 only.
+A plot illustrating some aspect of the data.
+For this project we used BWA to perform alignments on human genomes to build an index.
+Because of collabs slow processing speed there was a switch from using terminal to collab, conducting this project requires the use of WinSCP to move things from the terminal into my computer downloads and vice versa. 
+Before we started we established an aim to guide our work and understand what our end goals were. 
+“Our aim was to analyze NGS data from human somatic samples, to do this we first had to align and compare the paired-end reads to the hg38 reference genome, filtered out poorly mapped reads, and called variants, which we collected in a DataFrame. This allowed us to narrow the scope into a smaller region with higher quality reads. This variant information, with further analysis, could potentially be used to assess whether any variants are potentially linked to disease.”
+
+Our first bump in the road was learning how to unpack a file without using ZIP, TAR proved helpful. To our surprise TAR was a part of the standard python library so we did not have to install anything to use the command.  Then we had to align the unpacked data using Burrows-Wheeler Aligner (BWA). This took a second and adding anything else in the terminal would ruin the progress of the alignment so we figured out how to run it in the background so our sequence alignment continued even if we closed the terminal or lost our connection.
+Then we had to convert our (Sequence Alignment/Map) SAM into a (Binary Alignment/Map ) BAM file, this is because BAM is the compressed, binary equivalent of SAM, which theoretically makes the process faster for computers to read. Then we filtered for alignments with good quality mapping quality, sort and indexed the data using our SAM tools. We did this by using the commands,” index” and “flagstat”, which summarized our alignment counts and quality metrics from our file. 
+
+After this step, it was time to “call” the variants, which means comparing our individual’s aligned DNA sequencing reads against a reference genome to identify genetic differences. First, we ran it directly in the terminal like this:
+bcftools mpileup -f Human38/Human.fasta --max-depth 2000 Human.sorted.bam | bcftools call -mv -Oz -o Human.Variants.vcf.gz
+gzip -df Human.Variants.vcf.gz
+
+However, a similar problem arose where we could accidentally interrupt the variant calling progress if our computers turned off, lost connection, or ran something else, this calling was a long process and we wanted to prevent this, so we ran it in the background using nohup:
+nohup sh -c 'bcftools mpileup -f Human38/Human.fasta --max-depth 2000 Human.sorted.bam | bcftools call -mv -Ov -o Human.Variants.vcf' > varcall.log 2>&1 &
+
+Here, bcftools mpileup scans our sorted alignment (Human.sorted.bam) base-by-base against the reference genome (Human38/Human.fasta), and pipes that data into bcftools call to output the found variants into Human.Variants.vcf.
+
+After this step I was able to move it back into collab via winSCP to  get our 4 deliverables. 
+We installed Pandas to clean and filter our variants dataset, first we confirmed the existence of  1,357,292 total variants across 10 columns: “ CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO, FORMAT, and SAMPLE”.  This allowed us to load and view the Raw VCF. Next, to get our 2nd deliverable we had to remove any low-confidence variant calls. To conduct this we filtered the dataset to only keep the top quality variants (using a QUAL threshold of 3.22451). This step filtered out 104 low-quality calls, which ultimately left us with 1,357,188 high-confidence variants. 
+Then for our 3rd deliverable we had to narrow our total variants to only those found on the first 9 chromosomes out of 23. We did this by filtering the CHROM column for chr1 through chr9, this step produced 773,727 variants across those nine chromosomes. The final deliverable concluded with making making a chart using matplotlib to show the number of variants per chromosome. 
+
+My chart shows the number of variants found in each chromosome. As we can see, chromosome 1 had the largest number, almost 140,000. This variation could have many causes and is not always a bad indication. Because this chromosome is one of the largest, it makes sense that it has the most potential for variants. This is also why we see a general decline in variants as the chromosome number increases, since the chromosomes generally get smaller as the number climbs. A variant just means a difference from the reference. If our reference was of a different ancestry or origin than the patient, that could also explain why the patient has a large overall diversity of variants compared to the reference. 
